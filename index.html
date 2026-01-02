@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Go Nuclear</title>
+
+<style>
+  body {
+    background:#0b0f14;
+    color:#e6edf3;
+    font-family:system-ui, sans-serif;
+    display:flex;
+    justify-content:center;
+    padding:40px;
+  }
+
+  .app {
+    max-width:720px;
+    width:100%;
+    background:#111827;
+    border-radius:16px;
+    padding:32px;
+    box-shadow:0 0 40px rgba(0,0,0,.6);
+  }
+
+  h1 {
+    text-align:center;
+    font-size:2.6rem;
+    margin-bottom:6px;
+  }
+
+  h2 {
+    text-align:center;
+    color:#9ca3af;
+    font-weight:400;
+    margin-bottom:24px;
+  }
+
+  .breadcrumb {
+    text-align:center;
+    color:#93c5fd;
+    font-size:.95rem;
+    margin-bottom:18px;
+  }
+
+  .helper {
+    color:#9ca3af;
+    font-size:.85rem;
+    margin-bottom:8px;
+  }
+
+  textarea {
+    width:100%;
+    background:#020617;
+    color:#e5e7eb;
+    border:1px solid #1f2933;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:14px;
+    resize:vertical;
+  }
+
+  button {
+    width:100%;
+    padding:14px;
+    background:linear-gradient(135deg,#22d3ee,#38bdf8);
+    color:#020617;
+    border:none;
+    border-radius:12px;
+    font-weight:600;
+    cursor:pointer;
+    margin-bottom:12px;
+  }
+
+  .secondary {
+    background:#020617;
+    color:#93c5fd;
+    border:1px solid #1f2933;
+  }
+
+  .hidden { display:none; }
+
+  .tasks {
+    background:#020617;
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+
+  .task {
+    display:flex;
+    align-items:center;
+    margin-bottom:10px;
+  }
+
+  .task input {
+    margin-right:10px;
+    transform:scale(1.2);
+  }
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>☢ Go Nuclear</h1>
+  <h2>Turn your goal into small atomic habits</h2>
+
+  <div class="breadcrumb" id="breadcrumb">
+    Step 1 of 3 · Define your goal
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="helper">Start with one clear goal. Don’t overthink it.</div>
+  <textarea id="goalInput" rows="3" placeholder="e.g. Build a daily reading habit"></textarea>
+  <button onclick="generateFirstPrompt()">Ready to Go Nuclear</button>
+
+  <!-- STEP 2 -->
+  <div id="promptSection" class="hidden">
+    <div class="helper">Copy this prompt and paste it into ChatGPT.</div>
+    <textarea id="promptOutput" rows="6" readonly></textarea>
+    <button class="secondary" onclick="copyPrompt()">📋 Copy Prompt</button>
+    <button class="secondary" onclick="openChatGPT()">🤖 Open ChatGPT</button>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="tasksSection" class="hidden">
+    <div class="helper">Paste the 3 tasks you got from ChatGPT (one per line).</div>
+    <textarea id="tasksInput" rows="4"></textarea>
+    <button onclick="loadTasks()">Load Tasks</button>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div id="checklistSection" class="hidden">
+    <div class="helper">Complete all tasks to unlock the next step.</div>
+    <div class="tasks" id="taskList"></div>
+    <button onclick="generateNextPrompt()" disabled>Ready for Next</button>
+  </div>
+
+</div>
+
+<script>
+let currentTasks = [];
+
+function generateFirstPrompt() {
+  const goal = goalInput.value.trim();
+  if (!goal) return;
+
+  breadcrumb.textContent = "Step 2 of 3 · Generate atomic tasks";
+
+  promptOutput.value = `
+You are an Atomic Habits coach.
+
+My goal is:
+"${goal}"
+
+Break this into exactly 3 extremely small atomic habits.
+
+Rules:
+- Output ONLY the task list
+- No explanations
+`.trim();
+
+  promptSection.classList.remove("hidden");
+  tasksSection.classList.remove("hidden");
+}
+
+function copyPrompt() {
+  navigator.clipboard.writeText(promptOutput.value);
+}
+
+function openChatGPT() {
+  window.open("https://www.chatgpt.com", "_blank");
+}
+
+function loadTasks() {
+  const raw = tasksInput.value.trim();
+  if (!raw) return;
+
+  breadcrumb.textContent = "Step 3 of 3 · Complete to unlock next step";
+
+  currentTasks = raw.split("\n").filter(t => t.trim() !== "");
+  taskList.innerHTML = "";
+
+  currentTasks.forEach(task => {
+    const div = document.createElement("div");
+    div.className = "task";
+    div.innerHTML = `<input type="checkbox" onchange="checkCompletion()"> <span>${task}</span>`;
+    taskList.appendChild(div);
+  });
+
+  checklistSection.classList.remove("hidden");
+}
+
+function checkCompletion() {
+  const checks = document.querySelectorAll(".task input");
+  checklistSection.querySelector("button").disabled =
+    ![...checks].every(c => c.checked);
+}
+
+function generateNextPrompt() {
+  breadcrumb.textContent = "Step 2 of 3 · Generate atomic tasks";
+
+  promptOutput.value = `
+The user has completed these atomic habits:
+${currentTasks.join("; ")}
+
+Generate the NEXT 3 atomic habits.
+
+Rules:
+- Output ONLY the task list
+- No explanations
+`.trim();
+
+  tasksInput.value = "";
+  taskList.innerHTML = "";
+  checklistSection.classList.add("hidden");
+}
+</script>
+
+</body>
+</html>
